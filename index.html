@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>戦闘RPG ストーリー進行サンプル</title>
+<style>
+  body { background: #000; color: #eee; font-family: "Yu Gothic UI", sans-serif; margin:0; padding:20px; }
+  #story { height: 200px; overflow-y: auto; border: 1px solid #666; padding: 10px; background: #111; font-size: 18px; line-height: 1.5em; }
+  #buttons { margin-top: 15px; }
+  button { font-size: 18px; padding: 10px 20px; margin-right: 10px; }
+  #combatLog { margin-top: 20px; height: 150px; background: #222; padding: 10px; overflow-y: auto; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<h2>戦闘RPG ストーリー進行</h2>
+
+<div id="story"></div>
+
+<div id="buttons">
+  <button id="startBattleBtn" disabled>戦闘開始</button>
+</div>
+
+<div id="combatLog"></div>
+
+<script>
+const storyTexts = [
+  "幼き日の鎌戸炭太郎…",
+  "家族と暮らす山里での平穏な日々は、ある夜、悪魔の襲撃によって終わりを告げた。",
+  "家は炎に包まれ、血の匂いが漂う。",
+  "倒れた家族の中で、唯一息があったのは妹の眠子だった。",
+  "だが、その姿は人ならぬ牙と瞳を宿していた——",
+  "眠子は悪魔と化しながらも、必死に兄を守ったのだ。",
+  "炭太郎は妹を人間に戻すため、そして家族を奪った悪魔を討つため、剣を手に取り、魔殺隊への道を歩み始める。",
+  "魔殺隊への入隊試験を経て、水山が仲間に加わった。",
+  "これから最初の戦闘だ。C級2体、A級1体、そして十二魔月の下魔の六「影縫 桔梗」が待ち受ける。",
+];
+
+let currentStoryIndex = 0;
+const storyDiv = document.getElementById("story");
+const startBattleBtn = document.getElementById("startBattleBtn");
+const combatLog = document.getElementById("combatLog");
+
+function appendStoryText(text) {
+  const p = document.createElement("p");
+  p.textContent = text;
+  storyDiv.appendChild(p);
+  storyDiv.scrollTop = storyDiv.scrollHeight;
+}
+
+function clearCombatLog() {
+  combatLog.textContent = "";
+}
+
+function appendCombatLog(text) {
+  const p = document.createElement("p");
+  p.textContent = text;
+  combatLog.appendChild(p);
+  combatLog.scrollTop = combatLog.scrollHeight;
+}
+
+// テキストをゆっくり流す関数（1文ずつ3秒毎）
+function playStoryTexts(texts, onComplete) {
+  storyDiv.innerHTML = "";
+  let i = 0;
+  function next() {
+    if(i < texts.length) {
+      appendStoryText(texts[i]);
+      i++;
+      setTimeout(next, 3000);
+    } else {
+      onComplete();
+    }
+  }
+  next();
+}
+
+// シンプル戦闘シミュレーション
+// 炭太郎、眠子、水山が味方
+// 敵：C級2、A級1、十二魔月下魔六1
+// 難易度は勝てる可能性高めに調整
+function battleStage1() {
+  clearCombatLog();
+  appendCombatLog("戦闘開始！");
+  const allies = ["炭太郎", "眠子", "水山"];
+  const enemies = ["C級悪魔1", "C級悪魔2", "A級悪魔", "十二魔月 下魔の六 影縫 桔梗"];
+  
+  let enemyHP = {
+    "C級悪魔1": 30,
+    "C級悪魔2": 30,
+    "A級悪魔": 50,
+    "十二魔月 下魔の六 影縫 桔梗": 120,
+  };
+  
+  let allyHP = {
+    "炭太郎": 100,
+    "眠子": 90,
+    "水山": 80,
+  };
+  
+  let turn = 1;
+  
+  function allyAttack() {
+    if(enemies.length === 0) {
+      appendCombatLog("すべての敵を倒した！");
+      onBattleWin();
+      return;
+    }
+    // ランダム敵を攻撃
+    let targetIndex = Math.floor(Math.random() * enemies.length);
+    let target = enemies[targetIndex];
+    let damage = Math.floor(Math.random() * 20) + 10; // 10~29ダメージ
+    enemyHP[target] -= damage;
+    appendCombatLog(`味方の攻撃！${target}に${damage}ダメージ！`);
+    if(enemyHP[target] <= 0) {
+      appendCombatLog(`${target}を倒した！`);
+      enemies.splice(targetIndex,1);
+    }
+    setTimeout(enemyAttack, 1500);
+  }
+  
+  function enemyAttack() {
+    if(allies.length === 0) {
+      appendCombatLog("味方全滅！");
+      onBattleLose();
+      return;
+    }
+    // ランダム味方を攻撃
+    let targetIndex = Math.floor(Math.random() * allies.length);
+    let target = allies[targetIndex];
+    let damage = Math.floor(Math.random() * 15) + 5; // 5~19ダメージ
+    allyHP[target] -= damage;
+    appendCombatLog(`敵の攻撃！${target}に${damage}ダメージ！`);
+    if(allyHP[target] <= 0) {
+      appendCombatLog(`${target}が倒れた！`);
+      allies.splice(targetIndex,1);
+      // 山死亡イベント
+      if(target !== "炭太郎" && target !== "眠子") {
+        showDeathStory(target);
+      }
+    }
+    turn++;
+    setTimeout(allyAttack, 1500);
+  }
+  
+  function onBattleWin() {
+    appendCombatLog("戦闘に勝利した！");
+    // 次のストーリーへ進む処理（今回は固定表示）
+    appendStoryText("戦いは終わりを告げた。");
+    startBattleBtn.disabled = true;
+  }
+  
+  function onBattleLose() {
+    appendCombatLog("戦闘に敗北した…");
+    appendStoryText("悪魔の力に屈したが、諦めるわけにはいかない。");
+    startBattleBtn.disabled = false;
+  }
+  
+  function showDeathStory(deceased) {
+    const deathTexts = {
+      "水山": [
+        "水山は静かに微笑みながら倒れた。",
+        "彼の魂は風となり、仲間たちの背中を押し続けるだろう。"
+      ],
+    };
+    if(deathTexts[deceased]) {
+      deathTexts[deceased].forEach(text => appendStoryText(text));
+    }
+  }
+  
+  allyAttack();
+}
+
+// ゲーム開始時にストーリーを流して、完了したら戦闘開始ボタン活性化
+playStoryTexts(storyTexts, () => {
+  startBattleBtn.disabled = false;
+});
+
+startBattleBtn.addEventListener("click", () => {
+  startBattleBtn.disabled = true;
+  battleStage1();
+});
+</script>
+
+</body>
+</html>
